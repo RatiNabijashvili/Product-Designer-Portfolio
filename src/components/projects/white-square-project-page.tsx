@@ -1,4 +1,5 @@
 import NextImage from 'next/image';
+import { ViewportVideo } from '@/components/shared/viewport-video';
 import { ProjectImage as Image } from '@/components/shared/project-image';
 import Link from 'next/link';
 import { Footer } from '@/components/shared/footer';
@@ -54,7 +55,7 @@ export function WhiteSquareProjectPage() {
         <h1 className="text-2xl font-bold uppercase leading-[1.5] md:leading-[1.2] md:text-[32px]">White Square Design System</h1>
         <div className="flex flex-wrap gap-3">{['Real Estate', 'Design System'].map(tag => <span key={tag} className="flex h-10 items-center rounded-full border border-[#706F6F] px-3 text-sm font-bold text-[#706F6F]">{tag}</span>)}</div>
       </div>
-      <div data-project-hero className="aspect-[1440/811] w-full overflow-hidden bg-[#E4E4E4]"><video autoPlay muted playsInline loop preload="auto" poster="/Projects/White-Square/First Image.webp" className="block h-full w-full object-cover"><source src="/Projects/White-Square/WhiteSquare-Video.webm" type="video/webm" />Your browser does not support the video tag.</video></div>
+      <div data-project-hero className="aspect-[1440/811] w-full overflow-hidden bg-[#E4E4E4]"><ViewportVideo muted playsInline loop poster="/Projects/White-Square/First Image.webp" className="block h-full w-full object-cover"><source src="/Projects/White-Square/WhiteSquare-Video.webm" type="video/webm" />Your browser does not support the video tag.</ViewportVideo></div>
       <div className="mx-auto w-full max-w-[2464px] px-4 sm:px-8 md:w-5/6 md:px-0">
         <Section title="One system, distinct projects">
           <p>White Square’s website needed to present multiple residential developments, detailed property information and clear routes to sales. Each project had its own story, but the interface needed to feel like one product.</p>

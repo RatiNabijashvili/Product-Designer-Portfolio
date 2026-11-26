@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { whenProjectLayoutReady } from '@/lib/project-layout-ready';
@@ -42,6 +42,28 @@ function LogoSet({ hidden = false }: { hidden?: boolean }) {
 
 export function LogoCarousel() {
   const sectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+
+    let inView = false;
+    const syncAnimation = () => {
+      section.dataset.running = String(inView && !document.hidden);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncAnimation();
+    });
+    observer.observe(section);
+    document.addEventListener('visibilitychange', syncAnimation);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', syncAnimation);
+      delete section.dataset.running;
+    };
+  }, []);
 
   useLayoutEffect(() => {
     const section = sectionRef.current;

@@ -1,12 +1,15 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ProjectImage as Image } from '@/components/shared/project-image';
 import { whenSiteReveal } from '@/lib/site-loader';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { animateProjectGallery } from '@/lib/project-gallery-animations';
+import { ViewportVideo } from '@/components/shared/viewport-video';
+import { useVideoPlayback } from '@/hooks/use-video-playback';
+import { useProjectCursor } from '@/hooks/use-project-cursor';
 import { whenProjectLayoutReady } from '@/lib/project-layout-ready';
 import { Button } from '@/components/ui/button';
 import { NoxttonIntroduction, NoxttonChallenge, NoxttonRole, NoxttonOutcome, NoxttonReflection } from '@/components/projects/noxtton-case-sections';
@@ -267,66 +270,54 @@ function ReferenceVisual({
 function ProjectVideo({ src }: { src: string }) {
   return (
     <div className="mt-12 aspect-[1440/811] w-full overflow-hidden bg-[#E4E4E4]">
-      <video autoPlay muted playsInline loop preload="auto" className="block h-full w-full object-cover">
+      <ViewportVideo muted playsInline loop className="block h-full w-full object-cover">
         <source src={src} type="video/webm" />
         Your browser does not support the video tag.
-      </video>
+      </ViewportVideo>
     </div>
   );
 }
 
-const supportsExploreHover = () =>
-  window.matchMedia('(min-width: 1201px) and (hover: hover) and (pointer: fine)').matches;
-
 function ExploreProjectCard({
   item,
   image,
-  onCursorEnter,
-  onCursorMove,
-  onCursorLeave,
+  cursor,
 }: {
   item: (typeof projects)[number];
   image: (typeof PlaceHolderImages)[number] | undefined;
-  onCursorEnter: (event: React.MouseEvent<HTMLAnchorElement>) => void;
-  onCursorMove: (event: React.MouseEvent<HTMLAnchorElement>) => void;
-  onCursorLeave: () => void;
+  cursor: ReturnType<typeof useProjectCursor>;
 }) {
   const [isHovered, setIsHovered] = useState(false);
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const cardRef = useRef<HTMLAnchorElement>(null);
+  useVideoPlayback(videoRef, isHovered, true);
   const videoSource = item.id === 'noxtton-wallet'
     ? '/Projects/Noxtton-Wallet/Noxxton-Video.webm'
     : item.id === 'hapttic'
       ? '/Projects/Happtic/Happtic-video.webm'
       : item.id === 'white-square' ? '/Projects/White-Square/WhiteSquare-Video.webm' : undefined;
 
-  const handleMouseEnter = (event: React.MouseEvent<HTMLAnchorElement>) => {
-    if (!supportsExploreHover()) return;
-    setIsHovered(true);
-    onCursorEnter(event);
-    void videoRef.current?.play().catch(() => {
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+    return cursor.registerCard(card, item.actionLabel ?? 'View Project', () => {
+      setIsHovered(true);
+    }, () => {
       setIsHovered(false);
+      setIsPreviewPlaying(false);
+      videoRef.current?.pause();
     });
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-    onCursorLeave();
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.currentTime = 0;
-    }
-  };
+  }, [cursor, item.actionLabel]);
 
   return (
     <Link
+      ref={cardRef}
       href={`/projects/${item.id}`}
-      className="group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#030C0C] focus-visible:ring-offset-4 min-[1201px]:cursor-none"
+      className="project-hover-target group rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#030C0C] focus-visible:ring-offset-4"
       aria-label={`View ${item.name} project`}
-      onMouseEnter={handleMouseEnter}
-      onMouseMove={(event) => supportsExploreHover() && onCursorMove(event)}
-      onMouseLeave={handleMouseLeave}
     >
-      <article className="flex h-full flex-col transition-[padding] duration-500 ease-out min-[1201px]:group-hover:px-4">
+      <article className={cn('flex h-full flex-col transition-transform duration-500 ease-out', isHovered && '-translate-y-2')}>
         {image && (
           <div className="relative aspect-[680/382] w-full overflow-hidden rounded-lg bg-[#E4E4E4]">
             <Image
@@ -334,15 +325,17 @@ function ExploreProjectCard({
               alt={item.name}
               fill
               sizes="(max-width: 768px) 100vw, 50vw"
-              className={cn('object-cover transition-opacity duration-300', isHovered && videoSource ? 'opacity-0' : 'opacity-100')}
+              className={cn('object-cover transition-opacity duration-300', isHovered && isPreviewPlaying && videoSource ? 'opacity-0' : 'opacity-100')}
             />
             {videoSource && (<video
               ref={videoRef}
               muted
               playsInline
               loop
-              preload="metadata"
-              className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-300', isHovered ? 'opacity-100' : 'opacity-0')}
+              preload="none"
+              onPlaying={() => setIsPreviewPlaying(true)}
+              onPause={() => setIsPreviewPlaying(false)}
+              className={cn('absolute inset-0 h-full w-full object-cover transition-opacity duration-300', isHovered && isPreviewPlaying ? 'opacity-100' : 'opacity-0')}
             >
               <source src={videoSource} type="video/webm" />
             </video>)}
@@ -373,14 +366,7 @@ function ExploreProjectCard({
 export function ExploreMoreWork({ currentProjectId }: { currentProjectId: string }) {
   const { sectionRef, headingRef, contentRef } = useSectionReveal();
   const otherProjects = projects.filter((item) => item.id !== currentProjectId).slice(0, 2);
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const [showProjectCursor, setShowProjectCursor] = useState(false);
-  const [cursorLabel, setCursorLabel] = useState('View Project');
-
-  const moveProjectCursor = (clientX: number, clientY: number) => {
-    if (!cursorRef.current) return;
-    cursorRef.current.style.transform = `translate3d(${clientX}px, ${clientY}px, 0) translate(-50%, -50%)`;
-  };
+  const cursor = useProjectCursor();
 
   return (
     <section ref={sectionRef} className="mt-12" aria-labelledby="explore-more-work-title">
@@ -396,26 +382,16 @@ export function ExploreMoreWork({ currentProjectId }: { currentProjectId: string
             key={item.id}
             item={item}
             image={PlaceHolderImages.find((placeholder) => placeholder.id === item.imageId)}
-            onCursorEnter={(event) => {
-              moveProjectCursor(event.clientX, event.clientY);
-              setCursorLabel(item.actionLabel ?? 'View Project');
-                setShowProjectCursor(true);
-            }}
-            onCursorMove={(event) => moveProjectCursor(event.clientX, event.clientY)}
-            onCursorLeave={() => setShowProjectCursor(false)}
+            cursor={cursor}
           />
         ))}
       </div>
 
       <div
-        ref={cursorRef}
-        className={cn(
-          'pointer-events-none fixed left-0 top-0 z-[9999] rounded-full bg-[#181818] px-6 py-3 text-base font-bold capitalize leading-[1.2] text-[#FCFAFA] shadow-lg will-change-transform transition-[transform,opacity] duration-75 ease-out',
-          showProjectCursor ? 'opacity-100' : 'opacity-0'
-        )}
-      >
-        {cursorLabel}
-      </div>
+        ref={cursor.cursorRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible fixed left-0 top-0 z-[9999] rounded-full bg-[#181818] px-6 py-3 text-base font-bold capitalize leading-[1.2] text-[#FCFAFA] opacity-0 shadow-lg will-change-transform"
+      />
     </section>
   );
 }

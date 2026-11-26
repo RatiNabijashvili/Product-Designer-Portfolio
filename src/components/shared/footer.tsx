@@ -6,6 +6,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useFitTextWidth } from '@/hooks/use-fit-text-width';
 import { whenProjectLayoutReady } from '@/lib/project-layout-ready';
+import { whenFooterBottomVisible } from '@/lib/footer-reveal';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -58,6 +59,7 @@ export function Footer({ showHomeLink = false }: { showHomeLink?: boolean }) {
   const dividerRef = useRef<HTMLDivElement>(null);
   const copyrightRef = useRef<HTMLDivElement>(null);
   const patternRef = useRef<HTMLDivElement>(null);
+  const bottomMarkerRef = useRef<HTMLSpanElement>(null);
 
   useEffect(() => () => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
@@ -145,13 +147,9 @@ export function Footer({ showHomeLink = false }: { showHomeLink?: boolean }) {
           if (patternRef.current) {
             tl.fromTo(patternRef.current, { opacity: 0, x: 408 }, { opacity: 1, x: 204, duration: 1, ease: 'power2.out' }, '-=0.4');
           }
-          ScrollTrigger.create({
-            trigger: footerRef.current,
-            start: () => Math.max(0, ScrollTrigger.maxScroll(window) - 1),
-            end: 'max',
-            once: true,
-            animation: tl,
-          }).refresh();
+          const marker = bottomMarkerRef.current;
+          if (!marker) return;
+          return whenFooterBottomVisible(marker, () => { tl.play(); });
         });
       }, footerRef);
 
@@ -275,6 +273,7 @@ export function Footer({ showHomeLink = false }: { showHomeLink?: boolean }) {
         </div>
       </div>
       </div>
+      <span ref={bottomMarkerRef} aria-hidden="true" className="pointer-events-none absolute bottom-0 left-0 h-px w-px" />
     </footer>
   );
 }

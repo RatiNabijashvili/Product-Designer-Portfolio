@@ -1,4 +1,5 @@
 import { ProjectImage as Image } from '@/components/shared/project-image';
+import { ViewportVideo } from '@/components/shared/viewport-video';
 import Link from 'next/link';
 import { Footer } from '@/components/shared/footer';
 import { ExploreMoreWork } from '@/components/projects/hapttic-project-page';
@@ -28,7 +29,7 @@ export function NoxttonFullCase() {
         <h1 className="text-2xl font-bold uppercase leading-[1.5] md:text-[32px] md:leading-[1.2]">Noxtton Wallet</h1>
         <div className="flex flex-wrap gap-3">{['Fintech', 'B2C', 'Mobile App'].map(tag => <span key={tag} className="flex h-10 items-center rounded-full border border-[#706F6F] px-3 text-sm font-bold text-[#706F6F]">{tag}</span>)}</div>
       </div>
-      <div data-project-hero className="aspect-[1440/811] w-full overflow-hidden bg-[#E4E4E4]"><video autoPlay muted playsInline loop preload="auto" poster="/Projects/Noxtton-Wallet/First Image.webp" className="block h-full w-full object-cover"><source src="/Projects/Noxtton-Wallet/Noxxton-Video.webm" type="video/webm" />Your browser does not support the video tag.</video></div>
+      <div data-project-hero className="aspect-[1440/811] w-full overflow-hidden bg-[#E4E4E4]"><ViewportVideo muted playsInline loop poster="/Projects/Noxtton-Wallet/First Image.webp" className="block h-full w-full object-cover"><source src="/Projects/Noxtton-Wallet/Noxxton-Video.webm" type="video/webm" />Your browser does not support the video tag.</ViewportVideo></div>
       <div className="mx-auto w-full max-w-[2464px] px-4 sm:px-8 md:w-5/6 md:px-0">
         <NoxttonIntroduction />
         <Visual file="First" original width={2752} height={1280} alt="Noxtton Wallet balance, home and transfer review screens" />

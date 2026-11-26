@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ProjectImage as Image } from '@/components/shared/project-image';
 import Link from 'next/link';
 import { gsap } from 'gsap';
@@ -11,23 +11,15 @@ import { projects } from '@/lib/projects-data';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { useVideoPlayback } from '@/hooks/use-video-playback';
+import { useProjectCursor } from '@/hooks/use-project-cursor';
 
 gsap.registerPlugin(ScrollTrigger);
-
-const supportsProjectHover = () =>
-  window.matchMedia('(min-width: 1201px) and (hover: hover) and (pointer: fine)').matches;
 
 export function WorkSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLHeadingElement>(null);
-  const cursorRef = useRef<HTMLDivElement>(null);
-  const [showProjectCursor, setShowProjectCursor] = useState(false);
-  const [cursorLabel, setCursorLabel] = useState('View Project');
-
-  const moveProjectCursor = (clientX: number, clientY: number) => {
-    if (!cursorRef.current) return;
-    cursorRef.current.style.transform = `translate3d(${clientX}px, ${clientY}px, 0) translate(-50%, -50%)`;
-  };
+  const cursor = useProjectCursor();
 
   useLayoutEffect(() => {
     // A guard to ensure all refs are mounted
@@ -96,26 +88,16 @@ export function WorkSection() {
               key={project.id}
               project={project}
               projectImage={projectImage}
-              onCursorEnter={(event) => {
-                moveProjectCursor(event.clientX, event.clientY);
-                setCursorLabel(project.actionLabel ?? 'View Project');
-                setShowProjectCursor(true);
-              }}
-              onCursorMove={(event) => moveProjectCursor(event.clientX, event.clientY)}
-              onCursorLeave={() => setShowProjectCursor(false)}
+              cursor={cursor}
             />
           );
         })}
       </div>
       <div
-        ref={cursorRef}
-        className={cn(
-          'pointer-events-none fixed left-0 top-0 z-[9999] rounded-full bg-[#181818] px-6 py-3 text-base font-bold capitalize leading-[120%] text-[#FCFAFA] shadow-lg will-change-transform transition-[transform,opacity] duration-75 ease-out',
-          showProjectCursor ? 'opacity-100' : 'opacity-0'
-        )}
-      >
-        {cursorLabel}
-      </div>
+        ref={cursor.cursorRef}
+        aria-hidden="true"
+        className="pointer-events-none invisible fixed left-0 top-0 z-[9999] rounded-full bg-[#181818] px-6 py-3 text-base font-bold capitalize leading-[120%] text-[#FCFAFA] opacity-0 shadow-lg will-change-transform"
+      />
     </section>
   );
 }
@@ -123,58 +105,40 @@ export function WorkSection() {
 function ProjectItem({
   project,
   projectImage,
-  onCursorEnter,
-  onCursorMove,
-  onCursorLeave,
+  cursor,
 }: {
   project: (typeof projects)[number];
   projectImage: (typeof PlaceHolderImages)[number] | undefined;
-  onCursorEnter: (event: React.MouseEvent<HTMLDivElement>) => void;
-  onCursorMove: (event: React.MouseEvent<HTMLDivElement>) => void;
-  onCursorLeave: () => void;
+  cursor: ReturnType<typeof useProjectCursor>;
 }) {
   const [isHovered, setIsHovered] = useState(false);
+  const [isPreviewPlaying, setIsPreviewPlaying] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  useVideoPlayback(videoRef, isHovered, true);
 
-  const handleMouseEnter = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (project.inDevelopment || !supportsProjectHover()) return;
-
-    onCursorEnter(event);
-    setIsHovered(true);
-    void videoRef.current?.play().catch(() => {
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card || project.inDevelopment) return;
+    return cursor.registerCard(card, project.actionLabel ?? 'View Project', () => {
+      setIsHovered(true);
+    }, () => {
       setIsHovered(false);
+      setIsPreviewPlaying(false);
+      videoRef.current?.pause();
     });
-  };
-
-  const handleMouseLeave = () => {
-    setIsHovered(false);
-    if (!project.inDevelopment) onCursorLeave();
-    if (videoRef.current) {
-      videoRef.current.pause();
-      videoRef.current.currentTime = 0;
-    }
-  };
-
-  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (project.inDevelopment || !supportsProjectHover()) return;
-    onCursorMove(event);
-  };
+  }, [cursor, project.actionLabel, project.inDevelopment]);
 
   return (
     <div
+      ref={cardRef}
       data-work-reveal
-      className={cn(
-        'project-item tablet-project-item relative grid grid-cols-1 items-center gap-6 border-t border-[#DCDCDC] py-8 lg:grid-cols-2 lg:gap-12',
-        !project.inDevelopment && 'min-[1201px]:cursor-none'
-      )}
-      onMouseEnter={handleMouseEnter}
-      onMouseLeave={handleMouseLeave}
-      onMouseMove={handleMouseMove}
+      className="project-item project-hover-target tablet-project-item relative grid grid-cols-1 items-center gap-6 border-t border-[#DCDCDC] py-8 lg:grid-cols-2 lg:gap-12"
     >
       {!project.inDevelopment && (
         <Link
           href={`/projects/${project.id}`}
-          className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#030C0C] focus-visible:ring-offset-4 min-[1201px]:cursor-none"
+          className="absolute inset-0 z-10 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#030C0C] focus-visible:ring-offset-4"
           aria-label={`View ${project.name} project`}
         >
           <span className="sr-only">View {project.name} project</span>
@@ -183,8 +147,8 @@ function ProjectItem({
               {/* Left Column */}
               <div
                 className={cn(
-                  'tablet-project-content flex flex-col justify-center space-y-8 transition-[padding] duration-500 ease-out lg:space-y-10',
-                  isHovered ? 'pl-4' : 'pl-0'
+                  'tablet-project-content flex flex-col justify-center space-y-8 transition-transform duration-500 ease-out lg:space-y-10',
+                  isHovered ? 'translate-x-4' : 'translate-x-0'
                 )}
               >
                 <div className="flex flex-wrap gap-2 sm:gap-3">
@@ -240,8 +204,8 @@ function ProjectItem({
               {/* Right Column */}
               <div
                 className={cn(
-                  'tablet-project-media order-first flex items-center justify-center transition-[padding] duration-500 ease-out lg:order-none',
-                  isHovered ? 'pr-4' : 'pr-0'
+                  'tablet-project-media order-first flex items-center justify-center transition-transform duration-500 ease-out lg:order-none',
+                  isHovered ? '-translate-x-4' : 'translate-x-0'
                 )}
               >
                 {projectImage && (
@@ -251,7 +215,8 @@ function ProjectItem({
                     projectName={project.name}
                     projectId={project.id}
                     imageHint={projectImage.imageHint}
-                    isHovered={isHovered}
+                    isHovered={isHovered && isPreviewPlaying}
+                    onPlaybackChange={setIsPreviewPlaying}
                   />
                 )}
               </div>
@@ -267,6 +232,7 @@ function ProjectMedia({
   projectId,
   imageHint,
   isHovered,
+  onPlaybackChange,
 }: {
   videoRef: React.RefObject<HTMLVideoElement | null>;
   imageUrl: string;
@@ -274,6 +240,7 @@ function ProjectMedia({
   projectId: string;
   imageHint: string;
   isHovered: boolean;
+  onPlaybackChange: (playing: boolean) => void;
 }) {
   const videoSource = projectId === 'noxtton-wallet'
     ? '/Projects/Noxtton-Wallet/Noxxton-Video.webm'
@@ -306,6 +273,9 @@ function ProjectMedia({
         loop
         muted
         playsInline
+        preload="none"
+        onPlaying={() => onPlaybackChange(true)}
+        onPause={() => onPlaybackChange(false)}
       >
         <source src={videoSource} type="video/webm" />
       </video>)}

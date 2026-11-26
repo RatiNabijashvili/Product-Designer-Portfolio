@@ -1,4 +1,5 @@
 import { HaptticOverviewGallery } from '@/components/projects/hapttic-overview-gallery';
+import { ViewportVideo } from '@/components/shared/viewport-video';
 import { ProjectImage as Image } from '@/components/shared/project-image';
 import Link from 'next/link';
 import { Footer } from '@/components/shared/footer';
@@ -123,7 +124,7 @@ export function HaptticCaseContent({ full = false }: { full?: boolean }) {
   return <UxChallengesAnimations>
     <header className="px-4 pt-8 sm:px-8"><nav aria-label="Primary navigation" className="flex items-center justify-between"><Link href="/" aria-label="Rati Nabijashvili — Home"><Image src="/Logos/Logo.svg" alt="Rati Nabijashvili" width={153} height={35} className="h-8 w-auto" loading="eager" /></Link><a href="mailto:r.nabijashvili@gmail.com" className="flex h-12 w-32 items-center justify-center rounded-full bg-accent text-base font-bold text-accent-foreground sm:h-14 sm:w-40 sm:text-xl">Contact Me</a></nav></header>
     <main><div data-project-heading className="mb-12 mt-16 flex flex-col gap-4 px-4 sm:px-8 md:flex-row md:items-center md:justify-between"><h1 className="text-2xl font-bold uppercase leading-[1.5] md:text-[32px] md:leading-[1.2]">Hapttic</h1><div className="flex flex-wrap gap-3">{['SaaS', 'B2B', 'B2C', 'Marketing Page'].map(tag => <span key={tag} className="flex h-10 items-center rounded-full border border-[#706F6F] px-3 text-sm font-bold text-[#706F6F]">{tag}</span>)}</div></div>
-      <div data-project-hero className="aspect-[1440/811] w-full overflow-hidden bg-[#E4E4E4]"><video autoPlay muted playsInline loop preload="auto" poster="/Projects/Happtic/First Image.webp" className="block h-full w-full object-cover"><source src="/Projects/Happtic/Happtic-video.webm" type="video/webm" />Your browser does not support the video tag.</video></div>
+      <div data-project-hero className="aspect-[1440/811] w-full overflow-hidden bg-[#E4E4E4]"><ViewportVideo muted playsInline loop poster="/Projects/Happtic/First Image.webp" className="block h-full w-full object-cover"><source src="/Projects/Happtic/Happtic-video.webm" type="video/webm" />Your browser does not support the video tag.</ViewportVideo></div>
       <div className="mx-auto w-full max-w-[2464px] px-4 sm:px-8 md:w-5/6 md:px-0"><Introduction />{full && <Visual file="First" alt="Hapttic Inbox Analysis dashboard on a laptop" />}<Usage />{full && <Opportunity />}<Role />{full ? <FullStory /> : <HaptticOverviewGallery />}<Outcome /><Reflection /><ExploreMoreWork currentProjectId="hapttic" /></div>
     </main><div className="[&>footer]:!mt-16"><Footer showHomeLink /></div>
   </UxChallengesAnimations>;
